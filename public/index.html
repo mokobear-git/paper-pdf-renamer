@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f2">
+  <title>論文ファイル名変更</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/vendor/jszip.min.js"></script>
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="論文整理のホーム"><span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>論文整理</a>
+      <span class="privacy"><i aria-hidden="true"></i> このPCで処理</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <h1>論文ファイル名変更</h1>
+      <p>医学・心理学の論文PDFを読み取り、あとから見つけやすい名前を提案します。</p>
+    </div>
+
+    <section class="workspace" aria-label="PDFの追加と命名形式">
+      <div class="upload-card">
+        <div id="drop" class="dropzone">
+          <div class="upload-icon" aria-hidden="true"><i></i></div>
+          <h2>論文PDFを追加</h2>
+          <p>ここにPDFをドロップ。複数まとめて選べます。</p>
+          <button class="button primary select-file" id="choose" type="button"><span aria-hidden="true">＋</span> PDFを選択</button>
+          <input id="file-input" type="file" accept="application/pdf,.pdf" multiple hidden>
+        </div>
+        <div class="upload-footer">
+          <span>日本語・英語のPDFに対応</span>
+          <button class="text-button" id="sample" type="button">サンプルで試す <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+
+      <aside class="format-card" aria-label="命名形式">
+        <h2>命名形式</h2>
+        <div class="format-rule"><span class="format-key">キーワード</span><span class="format-at">＠</span><br>筆頭著者 雑誌略誌名 発表年<span class="format-tail">.pdf</span></div>
+        <div class="format-example">
+          <span>例</span>
+          <code>ESDM long-term outcome<wbr>＠Estes J Am Acad Child Adolesc Psychiatry 2015.pdf</code>
+        </div>
+        <p>書誌情報を確認してから、元のPDFと同じ内容のコピーを保存できます。</p>
+      </aside>
+    </section>
+
+    <section class="results" aria-labelledby="results-title">
+      <div class="results-header">
+        <div class="results-heading"><h2 id="results-title">候補ファイル名</h2><span class="count" id="file-count">0件</span></div>
+        <div class="result-actions">
+          <button class="button secondary" id="copy-all" type="button" disabled><span class="copy-icon" aria-hidden="true"></span> 名前だけコピー</button>
+          <button class="button secondary" id="zip-all" type="button" disabled><span aria-hidden="true">↓</span> ZIPで保存</button>
+        </div>
+      </div>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div class="table-card">
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">元のファイル名</th><th scope="col">候補ファイル名</th><th scope="col">確認状況</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead>
+            <tbody id="entries"></tbody>
+          </table>
+        </div>
+        <div id="empty" class="empty">
+          <span class="empty-icon" aria-hidden="true"></span>
+          <p>PDFを追加すると、候補ファイル名がここに表示されます。</p>
+        </div>
+      </div>
+      <p class="result-footnote" id="result-footnote" hidden>改名コピーとZIPには「確認済み」のPDFを保存できます。</p>
+    </section>
+
+    <footer class="site-footer">
+      <details>
+        <summary>書誌情報の確認とプライバシー</summary>
+        <div class="footer-info">
+          <p>PDFのテキスト抽出とOCRはこのPCで行います。「書誌情報をオンラインで照合」を押すと、DOI・PMID・論文題名・雑誌名のうち、検索に必要な情報を外部データベースに送信します。</p>
+          <div><a href="https://www.ncbi.nlm.nih.gov/nlmcatalog/journals/" target="_blank" rel="noreferrer">NLM Catalog ↗</a><a href="https://jamas.or.jp/shusaishi/search/" target="_blank" rel="noreferrer">医中誌 収載誌検索 ↗</a></div>
+        </div>
+      </details>
+    </footer>
+  </main>
+
+  <template id="detail-template">
+    <section class="detail-panel" aria-label="書誌情報">
+      <div class="detail-top">
+        <div><h3>書誌情報を確認</h3><p class="review-message" data-role="review"></p></div>
+        <button class="text-button" type="button" data-action="open-pdf">元のPDFを開く ↗</button>
+      </div>
+      <div class="metadata">
+        <label class="wide">正式論文題名<input data-field="title" maxlength="500" type="text"></label>
+        <label class="wide">キーワード<input data-field="keywords" maxlength="120" type="text" placeholder="論文内容を表す短い語句"></label>
+        <label>筆頭著者の氏名・グループ名<input data-field="author" maxlength="160" type="text"></label>
+        <label>ファイル名に使う姓<input data-field="surname" maxlength="70" type="text"></label>
+        <label>正式雑誌名<input data-field="journal" maxlength="200" type="text"></label>
+        <label>雑誌略誌名<input data-field="abbreviation" maxlength="95" type="text"></label>
+        <label>発表年<input data-field="year" inputmode="numeric" maxlength="4" type="text" placeholder="西暦4桁"></label>
+        <label>DOI / PMID<input data-field="identifier" maxlength="240" type="text" placeholder="10.1234/… または PMID:12345678"></label>
+      </div>
+      <p class="source-line" data-role="source" hidden></p>
+      <p class="alternatives" data-role="alternatives" hidden></p>
+      <details class="evidence" data-role="evidence" hidden><summary>PDFから読み取った内容を見る</summary><pre></pre></details>
+      <div class="detail-actions">
+        <button class="button secondary" type="button" data-action="lookup">書誌情報をオンラインで照合</button>
+        <button class="button primary" type="button" data-action="confirm">確認済みにする</button>
+        <button class="button secondary" type="button" data-action="download" disabled><span aria-hidden="true">↓</span> 改名コピーを保存</button>
+        <button class="text-button danger" type="button" data-action="remove">一覧から外す</button>
+      </div>
+      <p class="lookup-summary" data-role="lookup" aria-live="polite" hidden></p>
+    </section>
+  </template>
+</body>
+</html>
